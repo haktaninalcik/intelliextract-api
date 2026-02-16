@@ -1,0 +1,104 @@
+SERVICE AGREEMENT
+
+This Service Agreement ("Agreement") is entered into as of February 1, 2026 
+("Effective Date"), by and between:
+
+SERVICE PROVIDER:
+Acme Corp
+123 Business Street
+New York, NY 10001
+("Provider")
+
+CLIENT:
+NovaTech Solutions
+456 Innovation Avenue
+Austin, TX 78701
+("Client")
+
+RECITALS
+
+WHEREAS, Provider specializes in software development and technical consulting services; and
+WHEREAS, Client desires to engage Provider to develop a custom AI-powered dashboard application;
+
+NOW, THEREFORE, in consideration of the mutual covenants and agreements herein contained, 
+the parties agree as follows:
+
+1. SCOPE OF SERVICES
+
+Provider shall provide the following services to Client:
+- Development of custom AI-powered dashboard application
+- Real-time data processing implementation
+- User authentication and authorization system
+- Analytics and reporting features
+- Ongoing technical support and maintenance
+
+2. TERM
+
+This Agreement shall commence on February 1, 2026 and shall continue until January 31, 2027, 
+unless terminated earlier in accordance with the provisions of this Agreement.
+
+3. COMPENSATION
+
+Client shall pay Provider a monthly retainer of Five Thousand Dollars ($5,000.00), 
+payable within fifteen (15) days of receipt of invoice.
+
+4. INTELLECTUAL PROPERTY
+
+All intellectual property, code, designs, and deliverables created under this Agreement 
+shall be considered work-for-hire and shall transfer to Client upon full payment.
+
+5. CONFIDENTIALITY
+
+Both parties agree to maintain the confidentiality of all proprietary information, trade secrets, 
+and business information shared during the course of this engagement.
+
+6. OBLIGATIONS OF PROVIDER
+
+Provider shall:
+- Deliver monthly progress reports by the 5th of each month
+- Maintain 99.9% system uptime for all deployed applications
+- Respond to support requests within 24 business hours
+- Follow industry best practices for security and data protection
+
+7. OBLIGATIONS OF CLIENT
+
+Client shall:
+- Make timely payment within 15 days of invoice receipt
+- Provide necessary access to systems, data, and resources
+- Designate a primary point of contact for project coordination
+- Review and provide feedback on deliverables within 5 business days
+
+8. TERMINATION
+
+Either party may terminate this Agreement with thirty (30) days written notice. 
+In the event of termination, Client shall pay for all services rendered up to 
+the termination date.
+
+9. LIMITATION OF LIABILITY
+
+Provider's total liability under this Agreement shall not exceed the total amount 
+paid by Client to Provider in the twelve (12) months preceding the claim.
+
+10. GOVERNING LAW
+
+This Agreement shall be governed by and construed in accordance with the laws of 
+the State of Delaware, without regard to its conflict of laws provisions.
+
+11. NON-COMPETE
+
+This Agreement does not include a non-compete clause. Provider is free to work 
+with other clients in the same industry.
+
+12. ENTIRE AGREEMENT
+
+This Agreement constitutes the entire agreement between the parties and supersedes 
+all prior negotiations, representations, or agreements, whether written or oral.
+
+IN WITNESS WHEREOF, the parties have executed this Agreement as of the date first 
+written above.
+
+ACME CORP                           NOVATECH SOLUTIONS
+
+_____________________               _____________________
+John Smith, CEO                     Sarah Johnson, CTO
+Date: February 1, 2026             Date: February 1, 2026

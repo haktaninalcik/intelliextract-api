@@ -1,0 +1,46 @@
+INVOICE
+
+Invoice Number: INV-2026-0042
+Date: February 15, 2026
+Due Date: March 15, 2026
+
+From:
+Acme Corp
+123 Business Street
+New York, NY 10001
+United States
+
+To:
+NovaTech Solutions
+456 Innovation Avenue
+Austin, TX 78701
+United States
+
+ITEMS:
+
+Description                          Qty    Unit Price    Total
+---------------------------------------------------------------
+Full-Stack Web Development            1      $5,000.00   $5,000.00
+UI/UX Design Services                 1      $2,000.00   $2,000.00
+API Integration & Development         1      $1,500.00   $1,500.00
+---------------------------------------------------------------
+
+                                    Subtotal:           $8,500.00
+                                    Tax (8%):             $680.00
+                                    ===========================
+                                    TOTAL:              $9,180.00
+
+PAYMENT TERMS:
+Net 15 days
+
+PAYMENT METHODS:
+Bank Transfer: Example Bank | Account: 1234567890
+Wire Transfer: SWIFT: EXAMPLEBIC
+
+NOTES:
+Thank you for your business! Payment is due within 15 days of invoice date.
+Late payments may be subject to a 1.5% monthly interest charge.
+
+For questions regarding this invoice, please contact:
+Email: billing@acmecorp.com
+Phone: +1-555-0123

@@ -1,0 +1,92 @@
+JOHN DOE
+Senior Software Engineer
+
+Email: john.doe@email.com
+Phone: +1-555-0123
+Location: San Francisco, CA 94102
+LinkedIn: linkedin.com/in/johndoe
+GitHub: github.com/johndoe
+
+PROFESSIONAL SUMMARY
+
+Accomplished Senior Software Engineer with 8+ years of experience building scalable 
+web applications and cloud infrastructure. Expert in Python, TypeScript, and modern 
+DevOps practices. Proven track record of leading teams and delivering high-impact 
+projects that drive business value.
+
+WORK EXPERIENCE
+
+Senior Software Engineer
+Google, Inc. | Mountain View, CA
+January 2020 - Present
+
+- Led team of 5 engineers developing real-time analytics platform serving 10M+ daily users
+- Reduced API response latency by 40% through architecture optimization and caching strategies
+- Implemented CI/CD pipeline that decreased deployment time from 2 hours to 15 minutes
+- Mentored 3 junior engineers and conducted technical interviews for 20+ candidates
+- Technologies: Python, Go, Kubernetes, PostgreSQL, Redis, Google Cloud Platform
+
+Software Engineer
+Microsoft Corporation | Seattle, WA
+June 2018 - December 2019
+
+- Developed features for Azure DevOps using TypeScript, React, and .NET Core
+- Built automated testing framework that improved code coverage from 60% to 90%
+- Collaborated with product managers to define requirements for new CI/CD features
+- Participated in on-call rotation supporting 24/7 service availability
+- Technologies: TypeScript, React, C#, .NET Core, Azure, SQL Server
+
+Software Developer
+Startup XYZ (acquired by Tech Giant) | San Francisco, CA
+July 2016 - May 2018
+
+- Early engineer at B2B SaaS startup that grew from 5 to 50 employees
+- Built RESTful APIs and microservices handling 1M+ requests per day
+- Implemented real-time notification system using WebSockets and Redis
+- Contributed to successful Series A fundraising by delivering core product features
+- Technologies: Python, Django, PostgreSQL, Redis, AWS, Docker
+
+EDUCATION
+
+Bachelor of Science in Computer Science
+Massachusetts Institute of Technology (MIT)
+Graduated: May 2016
+GPA: 3.8/4.0
+
+Relevant Coursework:
+- Distributed Systems
+- Machine Learning
+- Database Systems
+- Algorithms and Data Structures
+
+TECHNICAL SKILLS
+
+Programming Languages: Python, TypeScript, JavaScript, Go, SQL, Bash
+Frameworks & Libraries: FastAPI, Django, React, Node.js, Express
+Databases: PostgreSQL, MySQL, MongoDB, Redis, Elasticsearch
+Cloud & DevOps: AWS, Google Cloud, Azure, Docker, Kubernetes, Terraform
+Tools & Practices: Git, CI/CD, Agile/Scrum, Microservices, REST APIs
+
+CERTIFICATIONS
+
+- AWS Certified Solutions Architect - Professional (2024)
+- Google Cloud Professional Cloud Architect (2023)
+- Certified Kubernetes Administrator (CKA) (2022)
+
+LANGUAGES
+
+English - Native
+Spanish - Conversational (B1)
+Mandarin Chinese - Basic (A2)
+
+OPEN SOURCE CONTRIBUTIONS
+
+- Core contributor to FastAPI (1000+ GitHub stars)
+- Maintainer of python-async-tools library (500+ stars)
+- Regular contributor to Django and SQLAlchemy projects
+
+PUBLICATIONS & TALKS
+
+- "Building Scalable APIs with Python" - PyCon 2025 (Speaker)
+- "Microservices Best Practices" - Medium blog with 50K+ views
+- "Optimizing Database Performance" - Tech Conference 2024 (Keynote)
