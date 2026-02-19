@@ -545,13 +545,4 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ---
 
-## 📧 Contact
 
-For questions, issues, or feature requests:
-
-- **GitHub Issues:** [Create an issue](https://github.com/yourusername/intelliextract/issues)
-- **Email:** your.email@example.com
-
----
-
-**Built with ❤️ using Python and FastAPI**
