@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (v2.0.0 candidate)
+## v2.0.0
 
 ### Added
 
@@ -14,6 +14,10 @@
 - Replaced PyPDF2 with pypdf. PDF responses now report `pypdf` as their extraction method.
 - Switched to separate hash-locked runtime and development dependency sets. The image runs as a non-root user and Compose binds to localhost by default.
 - Consolidated setup and usage instructions in the README.
+
+### Validation
+
+OpenAI and Anthropic SDK integrations passed mocked HTTP tests. Live API validation remains pending for both providers.
 
 ### Migration from the original API
 

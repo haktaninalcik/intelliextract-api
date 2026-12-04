@@ -120,6 +120,10 @@ JSON bodies may be up to 2 MiB and text fields up to 100,000 characters. PDF out
 
 Local extraction does not send content to an AI service. Analysis sends document text and extraction instructions to the configured provider, with no cross-provider fallback. Review the provider's data handling terms before sending sensitive documents. See the [security policy](SECURITY.md) for deployment and reporting guidance.
 
+## Provider validation
+
+The OpenAI and Anthropic SDK integrations passed automated tests using mocked HTTP responses. Live API validation remains pending for both providers. The release checks cover local PDF extraction, Tesseract OCR, dependency auditing and a Docker Compose smoke test.
+
 ## Development
 
 Install `requirements-dev.txt` with hash checking in a clean virtual environment, install Tesseract and run `python -m pytest`. The suite uses local fixtures and mocked provider HTTP responses. See [contributing](CONTRIBUTING.md), the [changelog](CHANGELOG.md) and the [roadmap](ROADMAP.md).
