@@ -1,548 +1,127 @@
-# IntelliExtract API 🚀
+# IntelliExtract API
 
-[![Python](https://img.shields.io/badge/Python-3.11+-blue.svg)](https://www.python.org/downloads/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.109+-green.svg)](https://fastapi.tiangolo.com/)
-[![License](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Docker](https://img.shields.io/badge/Docker-Ready-blue.svg)](https://www.docker.com/)
+IntelliExtract is an MIT-licensed FastAPI service that extracts text from PDFs, PNGs and JPEGs and turns document text into structured JSON. Run it with OpenAI or Anthropic Claude for invoice, contract, résumé and custom-field extraction. Local text extraction and OCR work without an AI provider account.
 
-**Production-grade REST API for AI-powered document intelligence.** Extract structured data from PDFs, contracts, invoices, and resumes using OpenAI.
+## Quick start
 
----
+Use Python 3.11 or 3.12. For image OCR, install Tesseract with English language data. On Debian or Ubuntu, use `sudo apt-get install tesseract-ocr tesseract-ocr-eng`.
 
-## ✨ Features
+```sh
+git clone https://github.com/haktaninalcik/intelliextract-api.git
+cd intelliextract-api
+python3.11 -m venv .venv
+. .venv/bin/activate
+python -m pip install --require-hashes -r requirements.txt
 
-- ✅ **PDF Text Extraction** - Extract text from PDF documents using PyPDF2
-- ✅ **Image OCR** - Extract text from images using Tesseract OCR
-- ✅ **Invoice Analysis** - Structured extraction of invoice data (line items, totals, dates)
-- ✅ **Contract Analysis** - Extract key contract terms, parties, obligations, and dates
-- ✅ **Resume Parsing** - Parse resumes into structured data (experience, education, skills)
-- ✅ **Custom Schema Extraction** - Define your own extraction schema with custom fields
-- ✅ **API Key Authentication** - Secure access control with flexible rate limiting
-- ✅ **Rate Limiting** - Built-in rate limiting (10 req/hr unauthenticated, 100 req/hr authenticated)
-- ✅ **Auto-generated API Docs** - Swagger UI and ReDoc documentation
-- ✅ **Docker Support** - Ready for containerized deployment
-- ✅ **Production Ready** - Error handling, logging, health checks
+umask 077
+cp -n .env.example .env
+python - <<'PY'
+from pathlib import Path
+from secrets import token_urlsafe
 
----
-
-## 🛠️ Tech Stack
-
-- **Python 3.11+** - Modern Python with async support
-- **FastAPI** - High-performance async web framework
-- **OpenAI GPT-4o-mini** - AI-powered document analysis
-- **PyPDF2** - PDF text extraction
-- **Pillow + Pytesseract** - OCR for images
-- **Pydantic** - Data validation and serialization
-- **SlowAPI** - Rate limiting middleware
-- **Docker** - Containerized deployment
-- **Uvicorn** - Lightning-fast ASGI server
-
----
-
-## 🚀 Quick Start
-
-### 1. Clone the Repository
-
-```bash
-git clone https://github.com/yourusername/intelliextract.git
-cd intelliextract
+path = Path(".env")
+lines = path.read_text().splitlines()
+path.write_text("\n".join(
+    "API_KEYS=" + token_urlsafe(32) if line == "API_KEYS=" else line
+    for line in lines
+) + "\n")
+PY
 ```
 
-### 2. Install Dependencies
+For AI analysis, edit `.env` and set one of these configurations. Replace the placeholder with your provider API key. Restart the service after changing configuration.
 
-```bash
-pip install -r requirements.txt
+| Provider | Settings | Default model |
+| --- | --- | --- |
+| OpenAI | `AI_PROVIDER=openai` and `OPENAI_API_KEY=<key>` | `gpt-4o-mini` |
+| Anthropic | `AI_PROVIDER=anthropic` and `ANTHROPIC_API_KEY=<key>` | `claude-haiku-5-5` |
+
+Set `AI_MODEL` to override the selected provider's default. OpenAI models must support Chat Completions JSON mode and `max_completion_tokens`. Claude models must support the Messages API. Verify availability for your API account in the provider's model catalog. [OpenAI models](https://developers.openai.com/api/docs/models) · [Claude models](https://platform.claude.com/docs/en/models/overview)
+
+```sh
+uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-access-log
 ```
 
-### 3. Configure Environment
+Open [Swagger UI](http://127.0.0.1:8000/docs) to see the API schema. For Docker, use the same `.env` and run `docker compose up --build --wait`. The container includes Tesseract and publishes the port on localhost.
 
-Create a `.env` file from the example:
+## API examples
 
-```bash
-cp .env.example .env
+Open a second shell in the repository directory. Read the first configured service key from `.env`. The service key and provider key are separate credentials.
+
+```sh
+API_KEY=$(sed -n 's/^API_KEYS=\([^,]*\).*/\1/p' .env)
+BASE=http://127.0.0.1:8000
+
+curl -fsS "$BASE/api/v1/health"
+
+curl -fsS "$BASE/api/v1/extract/text" \
+  -H "X-API-Key: $API_KEY" -H 'Content-Type: application/json' \
+  -d '{"text":"  Example document  "}'
 ```
 
-Edit `.env` and add your OpenAI API key:
+Send an invoice as JSON using the bundled sample. This request sends the plaintext to the configured provider.
 
-```env
-OPENAI_API_KEY=sk-your-openai-api-key-here
-API_KEYS=demo-key-1,demo-key-2,demo-key-3
+```sh
+python3 -c 'import json; from pathlib import Path; print(json.dumps({"text": Path("sample_files/sample_invoice.txt").read_text()}))' |
+  curl -fsS "$BASE/api/v1/analyze/invoice-text" \
+    -H "X-API-Key: $API_KEY" -H 'Content-Type: application/json' --data-binary @-
 ```
 
-### 4. Run the Server
+For your own document types, define named fields and their expected types.
 
-```bash
-uvicorn app.main:app --reload
-```
-
-The API will be available at `http://localhost:8000`
-
-**API Documentation:** `http://localhost:8000/docs`
-
----
-
-## 🐳 Docker Deployment
-
-### Build and Run with Docker Compose
-
-```bash
-docker-compose up --build
-```
-
-The API will be available at `http://localhost:8000`
-
-### Build Docker Image
-
-```bash
-docker build -t intelliextract-api .
-```
-
-### Run Docker Container
-
-```bash
-docker run -d -p 8000:8000 --env-file .env intelliextract-api
-```
-
----
-
-## 📚 API Documentation
-
-### Authentication
-
-Include your API key in the `X-API-Key` header:
-
-```bash
-X-API-Key: your-api-key-here
-```
-
-**Rate Limits:**
-- **Authenticated:** 100 requests/hour
-- **Unauthenticated:** 10 requests/hour
-
----
-
-### Endpoints Overview
-
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/api/v1/health` | GET | Health check |
-| `/api/v1/info` | GET | API information |
-| `/api/v1/extract/pdf` | POST | Extract text from PDF |
-| `/api/v1/extract/text` | POST | Process raw text |
-| `/api/v1/extract/image` | POST | OCR text extraction |
-| `/api/v1/analyze/invoice` | POST | Invoice analysis |
-| `/api/v1/analyze/contract` | POST | Contract analysis |
-| `/api/v1/analyze/resume` | POST | Resume parsing |
-| `/api/v1/analyze/custom` | POST | Custom schema extraction |
-
----
-
-## 📖 API Examples
-
-### Health Check
-
-```bash
-curl http://localhost:8000/api/v1/health
-```
-
-**Response:**
-```json
-{
-  "success": true,
-  "data": {
-    "status": "healthy",
-    "version": "1.0.0",
-    "uptime_seconds": 123.45
-  },
-  "processing_time_ms": 0.52
-}
-```
-
----
-
-### Extract Text from PDF
-
-```bash
-curl -X POST "http://localhost:8000/api/v1/extract/pdf" \
-  -H "X-API-Key: demo-key-1" \
-  -F "file=@sample_files/sample_invoice.pdf"
-```
-
-**Response:**
-```json
-{
-  "success": true,
-  "data": {
-    "text": "INVOICE\n\nInvoice Number: INV-2026-0042...",
-    "metadata": {
-      "file_size_bytes": 45678,
-      "page_count": 2,
-      "extraction_method": "PyPDF2",
-      "processing_time_ms": 125.34
-    }
-  },
-  "processing_time_ms": 125.34
-}
-```
-
----
-
-### Analyze Invoice
-
-```bash
-curl -X POST "http://localhost:8000/api/v1/analyze/invoice-text" \
-  -H "X-API-Key: demo-key-1" \
-  -H "Content-Type: application/json" \
+```sh
+curl -fsS "$BASE/api/v1/analyze/custom" \
+  -H "X-API-Key: $API_KEY" -H 'Content-Type: application/json' \
   -d '{
-    "text": "INVOICE\n\nInvoice Number: INV-2026-0042\nDate: February 15, 2026\nTotal: $9,180.00"
+    "text": "River Bikes has 24 employees.",
+    "schema": {"fields": [
+      {"name":"employees","type":"number","description":"Employee count","required":true}
+    ]}
   }'
 ```
 
-**Response:**
-```json
-{
-  "success": true,
-  "data": {
-    "document_type": "invoice",
-    "extracted_data": {
-      "invoice_number": "INV-2026-0042",
-      "date": "2026-02-15",
-      "due_date": "2026-03-15",
-      "vendor": {
-        "name": "Acme Corp",
-        "address": "123 Business Street, New York, NY 10001"
-      },
-      "client": {
-        "name": "NovaTech Solutions",
-        "address": "456 Innovation Avenue, Austin, TX 78701"
-      },
-      "line_items": [
-        {
-          "description": "Full-Stack Web Development",
-          "quantity": 1,
-          "unit_price": 5000.00,
-          "total": 5000.00
-        }
-      ],
-      "subtotal": 8500.00,
-      "tax": 680.00,
-      "total": 9180.00,
-      "currency": "USD"
-    },
-    "confidence": 0.92,
-    "warnings": []
-  }
-}
+To extract a local PDF, replace `document.pdf` with a text-based PDF on your machine.
+
+```sh
+curl -fsS "$BASE/api/v1/extract/pdf" \
+  -H "X-API-Key: $API_KEY" -F 'file=@document.pdf;type=application/pdf'
 ```
 
----
+| Method and path | Input |
+| --- | --- |
+| `GET /`, `GET /api/v1/health`, `GET /api/v1/info` | Public service information. Health checks process liveness. |
+| `POST /api/v1/extract/text` | JSON object with `text`. |
+| `POST /api/v1/extract/pdf` | One text-based PDF in the multipart field `file`. |
+| `POST /api/v1/extract/image` | One PNG or JPEG in the multipart field `file`; OCR uses English. |
+| `POST /api/v1/analyze/invoice` | One text-based PDF in multipart `file`, or the legacy `text` query parameter. Prefer JSON for text to keep document contents out of URLs. |
+| `POST /api/v1/analyze/invoice-text`, `/api/v1/analyze/contract`, `/api/v1/analyze/resume` | JSON object with `text`. |
+| `POST /api/v1/analyze/custom` | JSON object with `text` and `schema.fields`. |
 
-### Analyze Contract
+Document routes require `X-API-Key`. Responses include `success`, `data`, `processing_time_ms` and `timestamp`. Analysis returns `data.extracted_data`, source metadata and a confidence score that measures field completeness. Verify extracted values against the original document before using them in decisions.
 
-```bash
-curl -X POST "http://localhost:8000/api/v1/analyze/contract" \
-  -H "X-API-Key: demo-key-1" \
-  -H "Content-Type: application/json" \
-  -d @sample_files/sample_contract.txt
-```
+Custom schemas allow 1–30 unique field names using letters, digits and underscores, with a letter or underscore first. Field types are `string`, `number`, `boolean`, `array` and `object`. Fields are required by default. Missing source values can be `null`. Output is checked against the custom schema.
 
-**Response:**
-```json
-{
-  "success": true,
-  "data": {
-    "document_type": "contract",
-    "extracted_data": {
-      "contract_type": "Service Agreement",
-      "parties": [
-        {"name": "Acme Corp", "role": "Service Provider"},
-        {"name": "NovaTech Solutions", "role": "Client"}
-      ],
-      "effective_date": "2026-02-01",
-      "termination_date": "2027-01-31",
-      "key_terms": [
-        "Monthly retainer of $5,000",
-        "30-day termination notice required",
-        "Intellectual property transfers to client upon payment"
-      ],
-      "payment_terms": "Net 15, monthly invoicing",
-      "governing_law": "State of Delaware",
-      "confidentiality": true,
-      "non_compete": false
-    },
-    "confidence": 0.88
-  }
-}
-```
+Errors have `error.code`, `error.message`, `error.details`, `status` and `timestamp`. Common HTTP statuses include `401` for an invalid or missing service key, `413` for oversized requests, `422` for invalid content, `429` for the local rate limit, `502` for invalid or failed upstream responses, `503` for unavailable configuration or provider and `504` for timeouts.
 
----
+## Configuration and limits
 
-### Analyze Resume
+| Setting | Default and behavior |
+| --- | --- |
+| `API_KEYS` | Empty. Set comma-separated high-entropy service keys. Document endpoints return `503` until configured. |
+| `AI_PROVIDER` / `AI_MODEL` | `openai` / provider default. Selection applies to the deployment. |
+| `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` | Empty. Only the configured provider's key is used. |
+| `AI_TIMEOUT_SECONDS` | `30` seconds per upstream operation. |
+| `AI_MAX_OUTPUT_TOKENS` | `2048`. Incomplete provider output returns an error. |
+| `MAX_AI_TEXT_CHARS` | `24000`. Longer input returns an error. |
+| `RATE_LIMIT_AUTHENTICATED` | `100` requests per hour per service key in each process. |
+| `MAX_FILE_SIZE_MB` / `MAX_PDF_PAGES` | `10` MiB / `50` pages. |
+| `CORS_ORIGINS` | Empty. Set comma-separated explicit browser origins as needed. |
 
-```bash
-curl -X POST "http://localhost:8000/api/v1/analyze/resume" \
-  -H "X-API-Key: demo-key-1" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "text": "JOHN DOE\nSenior Software Engineer\nEmail: john@example.com..."
-  }'
-```
+JSON bodies may be up to 2 MiB and text fields up to 100,000 characters. PDF output is capped at 500,000 characters. Images are limited to 16 megapixels with a 15-second OCR timeout. Scanned PDFs require separate OCR. Rate limits reset on restart and are independent across workers. For deployments beyond localhost, use TLS, a reverse proxy with request and concurrency limits, and provider spend controls.
 
-**Response:**
-```json
-{
-  "success": true,
-  "data": {
-    "document_type": "resume",
-    "extracted_data": {
-      "name": "John Doe",
-      "email": "john@example.com",
-      "phone": "+1-555-0123",
-      "location": "San Francisco, CA",
-      "summary": "Senior software engineer with 8 years of experience...",
-      "experience": [
-        {
-          "company": "Google",
-          "title": "Senior Software Engineer",
-          "start_date": "2020-01",
-          "end_date": "present",
-          "highlights": [
-            "Led team of 5 engineers",
-            "Reduced latency by 40%"
-          ]
-        }
-      ],
-      "education": [
-        {
-          "institution": "MIT",
-          "degree": "B.S. Computer Science",
-          "graduation_year": 2016
-        }
-      ],
-      "skills": ["Python", "TypeScript", "AWS", "Docker"]
-    },
-    "confidence": 0.95
-  }
-}
-```
+Local extraction does not send content to an AI service. Analysis sends document text and extraction instructions to the configured provider, with no cross-provider fallback. Review the provider's data handling terms before sending sensitive documents. See the [security policy](SECURITY.md) for deployment and reporting guidance.
 
----
+## Development
 
-### Custom Schema Extraction
+Install `requirements-dev.txt` with hash checking in a clean virtual environment, install Tesseract and run `python -m pytest`. The suite uses local fixtures and mocked provider HTTP responses. See [contributing](CONTRIBUTING.md), the [changelog](CHANGELOG.md) and the [roadmap](ROADMAP.md).
 
-```bash
-curl -X POST "http://localhost:8000/api/v1/analyze/custom" \
-  -H "X-API-Key: demo-key-1" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "text": "Acme Corporation reported annual revenue of $50 million with 200 employees.",
-    "schema": {
-      "fields": [
-        {
-          "name": "company_name",
-          "type": "string",
-          "description": "The company name",
-          "required": true
-        },
-        {
-          "name": "revenue",
-          "type": "number",
-          "description": "Annual revenue in USD",
-          "required": false
-        },
-        {
-          "name": "employees",
-          "type": "number",
-          "description": "Number of employees",
-          "required": false
-        }
-      ]
-    }
-  }'
-```
-
-**Response:**
-```json
-{
-  "success": true,
-  "data": {
-    "document_type": "custom",
-    "extracted_data": {
-      "company_name": "Acme Corporation",
-      "revenue": 50000000,
-      "employees": 200
-    },
-    "confidence": 0.90
-  }
-}
-```
-
----
-
-## 🏗️ Architecture
-
-```
-Client Request
-     ↓
-FastAPI Router
-     ↓
-Authentication & Rate Limiting
-     ↓
-┌────────────────┬─────────────────┐
-│  PDF Parser    │  OCR Service    │
-│  (PyPDF2)      │  (Tesseract)    │
-└────────────────┴─────────────────┘
-     ↓
-Text Extraction
-     ↓
-AI Service (OpenAI GPT-4o-mini)
-     ↓
-Structured JSON Response
-     ↓
-Client
-```
-
----
-
-## ⚙️ Environment Variables
-
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `OPENAI_API_KEY` | OpenAI API key | (required) |
-| `API_KEYS` | Comma-separated valid API keys | `demo-key-1,demo-key-2` |
-| `APP_NAME` | Application name | `IntelliExtract API` |
-| `APP_VERSION` | Application version | `1.0.0` |
-| `DEBUG` | Debug mode | `False` |
-| `RATE_LIMIT_AUTHENTICATED` | Rate limit for authenticated requests | `100` |
-| `RATE_LIMIT_UNAUTHENTICATED` | Rate limit for unauthenticated requests | `10` |
-| `MAX_FILE_SIZE_MB` | Maximum file upload size | `10` |
-| `CORS_ORIGINS` | Allowed CORS origins | `http://localhost:3000,http://localhost:8000` |
-
----
-
-## 🧪 Testing
-
-Run tests with pytest:
-
-```bash
-pytest tests/ -v
-```
-
-Run tests with coverage:
-
-```bash
-pytest tests/ --cov=app --cov-report=html
-```
-
----
-
-## 📁 Project Structure
-
-```
-intelliextract/
-├── app/
-│   ├── __init__.py
-│   ├── main.py                  # FastAPI app entry point
-│   ├── config.py                # Settings and configuration
-│   ├── middleware.py            # CORS, rate limiting, error handling
-│   ├── auth.py                  # API key authentication
-│   ├── routers/
-│   │   ├── __init__.py
-│   │   ├── extract.py           # /extract endpoints
-│   │   ├── analyze.py           # /analyze endpoints
-│   │   └── health.py            # /health endpoint
-│   ├── services/
-│   │   ├── __init__.py
-│   │   ├── pdf_service.py       # PDF text extraction
-│   │   ├── ocr_service.py       # Image OCR extraction
-│   │   ├── ai_service.py        # OpenAI integration
-│   │   └── extraction_schemas.py # Predefined extraction schemas
-│   └── models/
-│       ├── __init__.py
-│       ├── requests.py          # Request models
-│       └── responses.py         # Response models
-├── tests/
-│   ├── __init__.py
-│   ├── test_extract.py          # Tests for extraction endpoints
-│   └── test_analyze.py          # Tests for analysis endpoints
-├── sample_files/
-│   ├── sample_invoice.txt       # Sample invoice for testing
-│   ├── sample_contract.txt      # Sample contract for testing
-│   └── sample_resume.txt        # Sample resume for testing
-├── .env.example                 # Example environment variables
-├── .gitignore
-├── Dockerfile
-├── docker-compose.yml
-├── requirements.txt
-└── README.md
-```
-
----
-
-## 🔒 Security Best Practices
-
-- ✅ API key authentication
-- ✅ Rate limiting to prevent abuse
-- ✅ File size validation
-- ✅ File type validation
-- ✅ Error handling without sensitive data exposure
-- ✅ CORS configuration
-- ✅ Environment variable management
-
----
-
-## 🚦 Error Handling
-
-All errors return consistent JSON responses:
-
-```json
-{
-  "error": {
-    "code": "EXTRACTION_FAILED",
-    "message": "Failed to extract text from PDF. The file may be corrupted.",
-    "details": null
-  },
-  "status": 422,
-  "timestamp": "2026-02-16T10:00:00Z"
-}
-```
-
-**Error Codes:**
-- `INVALID_FILE_TYPE` - Unsupported file format
-- `FILE_TOO_LARGE` - File exceeds size limit
-- `EXTRACTION_FAILED` - Text extraction failed
-- `AI_PROCESSING_ERROR` - OpenAI API error
-- `RATE_LIMIT_EXCEEDED` - Too many requests
-- `INVALID_API_KEY` - Authentication failed
-- `INVALID_SCHEMA` - Custom schema is malformed
-
----
-
-## 🤝 Contributing
-
-Contributions are welcome! Please feel free to submit a Pull Request.
-
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
-
----
-
-## 📝 License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
----
-
-## 🙏 Acknowledgments
-
-- [FastAPI](https://fastapi.tiangolo.com/) - Modern web framework
-- [OpenAI](https://openai.com/) - AI-powered text analysis
-- [PyPDF2](https://pypdf2.readthedocs.io/) - PDF processing
-- [Tesseract OCR](https://github.com/tesseract-ocr/tesseract) - OCR engine
-
----
-
-
+[MIT license](LICENSE)

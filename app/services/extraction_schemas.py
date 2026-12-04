@@ -8,17 +8,11 @@ INVOICE_SCHEMA = {
         "due_date": {"type": "string", "description": "Payment due date (YYYY-MM-DD format)"},
         "vendor": {
             "type": "object",
-            "properties": {
-                "name": {"type": "string"},
-                "address": {"type": "string"}
-            }
+            "properties": {"name": {"type": "string"}, "address": {"type": "string"}},
         },
         "client": {
             "type": "object",
-            "properties": {
-                "name": {"type": "string"},
-                "address": {"type": "string"}
-            }
+            "properties": {"name": {"type": "string"}, "address": {"type": "string"}},
         },
         "line_items": {
             "type": "array",
@@ -28,15 +22,15 @@ INVOICE_SCHEMA = {
                     "description": {"type": "string"},
                     "quantity": {"type": "number"},
                     "unit_price": {"type": "number"},
-                    "total": {"type": "number"}
-                }
-            }
+                    "total": {"type": "number"},
+                },
+            },
         },
         "subtotal": {"type": "number"},
         "tax": {"type": "number"},
         "total": {"type": "number"},
-        "currency": {"type": "string", "description": "Currency code (e.g., USD, EUR)"}
-    }
+        "currency": {"type": "string", "description": "Currency code (e.g., USD, EUR)"},
+    },
 }
 
 INVOICE_PROMPT = """You are a document processing expert. Extract invoice data from the provided text.
@@ -135,22 +129,19 @@ If a field cannot be found, use null or empty array as appropriate."""
 def get_system_prompt(document_type: str, custom_schema: dict = None) -> str:
     """
     Get the system prompt for a specific document type.
-    
+
     Args:
         document_type: Type of document (invoice, contract, resume, custom)
         custom_schema: Custom schema for custom extraction
-        
+
     Returns:
         System prompt string
     """
-    prompts = {
-        "invoice": INVOICE_PROMPT,
-        "contract": CONTRACT_PROMPT,
-        "resume": RESUME_PROMPT
-    }
-    
+    prompts = {"invoice": INVOICE_PROMPT, "contract": CONTRACT_PROMPT, "resume": RESUME_PROMPT}
+
     if document_type == "custom" and custom_schema:
         import json
+
         schema_str = json.dumps(custom_schema, indent=2)
         return f"""You are a document processing expert. Extract the following fields from the text.
 
@@ -158,6 +149,6 @@ Return ONLY valid JSON (no markdown, no backticks, no explanation) matching this
 
 {schema_str}
 
-If a field cannot be found, use null or an appropriate default value based on the field type."""
-    
+Include every required field. Use null when its value cannot be found. Optional fields may be omitted. Do not add fields."""
+
     return prompts.get(document_type, prompts["invoice"])

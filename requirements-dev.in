@@ -1,0 +1,8 @@
+-c requirements.txt
+-r requirements.in
+httpx
+httpx2
+pip-audit
+pytest
+pytest-cov
+ruff

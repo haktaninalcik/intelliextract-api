@@ -1,0 +1,13 @@
+anthropic
+anyio
+fastapi
+jsonschema
+limits
+openai
+pillow
+pydantic
+pydantic-settings
+pypdf
+python-multipart
+pytesseract
+uvicorn

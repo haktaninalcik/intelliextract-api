@@ -1,77 +1,61 @@
-"""Middleware for CORS, rate limiting, and error handling."""
-import time
-from datetime import datetime
-from fastapi import Request, status
+"""Sanitized error responses and request timing."""
+
+import logging
+from http import HTTPStatus
+from time import perf_counter
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from fastapi.middleware.cors import CORSMiddleware
-from slowapi import Limiter
-from slowapi.util import get_remote_address
-from slowapi.errors import RateLimitExceeded
+from starlette.exceptions import HTTPException
+
 from app.config import settings
-from app.models.responses import ErrorResponse, ErrorDetail
+from app.models.responses import ErrorDetail, ErrorResponse
+
+logger = logging.getLogger(__name__)
 
 
-# Initialize rate limiter
-limiter = Limiter(key_func=get_remote_address, default_limits=["100/hour"])
+class APIError(HTTPException):
+    """An application error with a client-safe message."""
+
+    def __init__(self, status: int, code: str, message: str, headers: dict | None = None):
+        super().__init__(status, message, headers)
+        self.code = code
 
 
-def setup_cors(app):
-    """Setup CORS middleware."""
+def setup_middleware(app: FastAPI) -> None:
+    from fastapi.middleware.cors import CORSMiddleware
+
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins_list,
-        allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
+        allow_methods=["GET", "POST"],
+        allow_headers=["Content-Type", "X-API-Key"],
     )
 
+    @app.exception_handler(HTTPException)
+    async def http_error(request: Request, exc: HTTPException):
+        if isinstance(exc, APIError):
+            return error_response(exc.status_code, exc.code, exc.detail, exc.headers)
+        status = HTTPStatus(exc.status_code)
+        return error_response(status.value, status.name, status.phrase, exc.headers)
 
-def setup_error_handlers(app):
-    """Setup global error handlers."""
-    
-    @app.exception_handler(RateLimitExceeded)
-    async def rate_limit_handler(request: Request, exc: RateLimitExceeded):
-        """Handle rate limit exceeded errors."""
-        error_response = ErrorResponse(
-            error=ErrorDetail(
-                code="RATE_LIMIT_EXCEEDED",
-                message="Too many requests. Please try again later.",
-                details={"retry_after": "3600 seconds"}
-            ),
-            status=status.HTTP_429_TOO_MANY_REQUESTS,
-            timestamp=datetime.utcnow()
-        )
-        return JSONResponse(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            content=error_response.model_dump(),
-            headers={"Retry-After": "3600"}
-        )
-    
-    @app.exception_handler(Exception)
-    async def global_exception_handler(request: Request, exc: Exception):
-        """Handle all unhandled exceptions."""
-        # Log the error (in production, use proper logging)
-        print(f"Unhandled exception: {exc}")
-        
-        error_response = ErrorResponse(
-            error=ErrorDetail(
-                code="INTERNAL_SERVER_ERROR",
-                message="An unexpected error occurred. Please try again later.",
-                details=str(exc) if settings.debug else None
-            ),
-            status=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            timestamp=datetime.utcnow()
-        )
-        return JSONResponse(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            content=error_response.model_dump()
-        )
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(request: Request, exc: RequestValidationError):
+        return error_response(422, "INVALID_INPUT", "The request failed validation.")
+
+    @app.middleware("http")
+    async def time_request(request: Request, call_next):
+        start = perf_counter()
+        try:
+            response = await call_next(request)
+        except Exception as exc:
+            logger.error("Unhandled application error (%s)", type(exc).__name__)
+            response = error_response(500, "INTERNAL_SERVER_ERROR", "An unexpected error occurred.")
+        response.headers["X-Process-Time"] = f"{perf_counter() - start:.3f}"
+        return response
 
 
-async def add_process_time_header(request: Request, call_next):
-    """Middleware to add processing time to response headers."""
-    start_time = time.time()
-    response = await call_next(request)
-    process_time = time.time() - start_time
-    response.headers["X-Process-Time"] = f"{process_time:.3f}"
-    return response
+def error_response(status: int, code: str, message: str, headers: dict | None = None):
+    payload = ErrorResponse(status=status, error=ErrorDetail(code=code, message=message))
+    return JSONResponse(payload.model_dump(mode="json"), status_code=status, headers=headers)

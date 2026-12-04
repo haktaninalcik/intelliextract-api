@@ -1,97 +1,62 @@
-"""Request models for API endpoints."""
-from pydantic import BaseModel, Field
-from typing import List, Optional, Any
+"""Public document input models."""
+
+from typing import Annotated, Literal, Self
+
+from pydantic import BaseModel, Field, StringConstraints, field_validator, model_validator
+
+MAX_TEXT_CHARS = 100_000
+DocumentText = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_TEXT_CHARS)
+]
 
 
 class TextExtractionRequest(BaseModel):
-    """Request model for text extraction."""
-    text: str = Field(..., description="Raw text to process", min_length=1)
-    
-    class Config:
-        json_schema_extra = {
-            "example": {
-                "text": "This is a sample document text to process."
-            }
-        }
+    text: DocumentText
+
+    @field_validator("text")
+    @classmethod
+    def valid_unicode(cls, text: str) -> str:
+        text.encode("utf-8")
+        return text
+
+
+class AnalysisRequest(TextExtractionRequest):
+    pass
 
 
 class CustomFieldSchema(BaseModel):
-    """Schema definition for a custom extraction field."""
-    name: str = Field(..., description="Field name")
-    type: str = Field(..., description="Field type (string, number, boolean, array, object)")
-    description: str = Field(..., description="Description of what to extract")
-    required: bool = Field(default=True, description="Whether this field is required")
-    
-    class Config:
-        json_schema_extra = {
-            "example": {
-                "name": "company_name",
-                "type": "string",
-                "description": "The name of the company",
-                "required": True
-            }
-        }
+    name: str = Field(min_length=1, max_length=64, pattern=r"^[A-Za-z_][A-Za-z0-9_]*$")
+    type: Literal["string", "number", "boolean", "array", "object"]
+    description: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
+    required: bool = True
+
+    @field_validator("description")
+    @classmethod
+    def valid_unicode(cls, description: str) -> str:
+        description.encode("utf-8")
+        return description
 
 
 class CustomExtractionSchema(BaseModel):
-    """Schema for custom extraction."""
-    fields: List[CustomFieldSchema] = Field(..., description="List of fields to extract")
-    
-    class Config:
-        json_schema_extra = {
-            "example": {
-                "fields": [
-                    {
-                        "name": "company_name",
-                        "type": "string",
-                        "description": "The company name",
-                        "required": True
-                    },
-                    {
-                        "name": "revenue",
-                        "type": "number",
-                        "description": "Annual revenue in USD",
-                        "required": False
-                    }
-                ]
-            }
+    fields: list[CustomFieldSchema] = Field(min_length=1, max_length=30)
+
+    @model_validator(mode="after")
+    def unique_names(self) -> Self:
+        if len({field.name for field in self.fields}) != len(self.fields):
+            raise ValueError("Field names must be unique.")
+        return self
+
+    def output_schema(self) -> dict:
+        return {
+            "type": "object",
+            "properties": {
+                field.name: {"type": [field.type, "null"], "description": field.description}
+                for field in self.fields
+            },
+            "required": [field.name for field in self.fields if field.required],
+            "additionalProperties": False,
         }
 
 
-class CustomAnalysisRequest(BaseModel):
-    """Request model for custom analysis with user-defined schema."""
-    text: str = Field(..., description="Text to analyze", min_length=1)
-    schema: CustomExtractionSchema = Field(..., description="Custom extraction schema")
-    
-    class Config:
-        json_schema_extra = {
-            "example": {
-                "text": "Acme Corporation reported annual revenue of $50 million with 200 employees.",
-                "schema": {
-                    "fields": [
-                        {
-                            "name": "company_name",
-                            "type": "string",
-                            "description": "The company name"
-                        },
-                        {
-                            "name": "revenue",
-                            "type": "number",
-                            "description": "Annual revenue"
-                        }
-                    ]
-                }
-            }
-        }
-
-
-class AnalysisRequest(BaseModel):
-    """Request model for document analysis from text."""
-    text: str = Field(..., description="Document text to analyze", min_length=1)
-    
-    class Config:
-        json_schema_extra = {
-            "example": {
-                "text": "INVOICE\n\nInvoice Number: INV-2026-001\nDate: February 15, 2026..."
-            }
-        }
+class CustomAnalysisRequest(AnalysisRequest):
+    extraction_schema: CustomExtractionSchema = Field(alias="schema")

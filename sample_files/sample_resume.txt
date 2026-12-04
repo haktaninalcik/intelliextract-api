@@ -1,11 +1,9 @@
 JOHN DOE
 Senior Software Engineer
 
-Email: john.doe@email.com
-Phone: +1-555-0123
+Email: resume@example.com
+Phone: +1 202-555-0143
 Location: San Francisco, CA 94102
-LinkedIn: linkedin.com/in/johndoe
-GitHub: github.com/johndoe
 
 PROFESSIONAL SUMMARY
 
