@@ -1,85 +1,44 @@
-"""OCR service for image text extraction."""
-import io
-from typing import Tuple
-from PIL import Image
+"""Text extraction from PNG and JPEG images using Tesseract."""
+
+from io import BytesIO
+
+import pytesseract
+from anyio import to_thread
+from PIL import Image, UnidentifiedImageError
+
+from app.middleware import APIError
+from app.services.pdf_service import document_workers
+
+MAX_IMAGE_PIXELS = 16_000_000
+OCR_TIMEOUT_SECONDS = 15
+IMAGE_FORMATS = {"image/png": "PNG", "image/jpeg": "JPEG", "image/jpg": "JPEG"}
 
 
-class OCRError(Exception):
-    """Exception raised when OCR processing fails."""
-    pass
-
-
-async def extract_text_from_image(file_content: bytes) -> Tuple[str, dict]:
-    """
-    Extract text from an image using OCR.
-    
-    Args:
-        file_content: Image file content as bytes
-        
-    Returns:
-        Tuple of (extracted_text, metadata)
-        
-    Raises:
-        OCRError: If OCR processing fails
-    """
+def _extract(file_content: bytes, expected_format: str) -> tuple[str, dict]:
     try:
-        # Try to import pytesseract
-        try:
-            import pytesseract
-        except ImportError:
-            raise OCRError(
-                "OCR functionality requires pytesseract and Tesseract OCR to be installed. "
-                "Please install tesseract-ocr on your system: "
-                "MacOS: 'brew install tesseract', "
-                "Ubuntu: 'sudo apt-get install tesseract-ocr', "
-                "Windows: Download from https://github.com/UB-Mannheim/tesseract/wiki"
-            )
-        
-        # Open image
-        image = Image.open(io.BytesIO(file_content))
-        
-        # Perform OCR
-        text = pytesseract.image_to_string(image)
-        
-        if not text or not text.strip():
-            raise OCRError("No text could be extracted from the image")
-        
-        metadata = {
-            "file_size_bytes": len(file_content),
-            "image_size": image.size,
-            "image_mode": image.mode,
-            "extraction_method": "pytesseract"
-        }
-        
-        return text.strip(), metadata
-        
-    except OCRError:
-        raise
-    except Exception as e:
-        raise OCRError(f"Failed to extract text from image: {str(e)}")
+        with Image.open(BytesIO(file_content), formats=["PNG", "JPEG"]) as image:
+            if image.format != expected_format:
+                raise APIError(
+                    422, "INVALID_FILE_TYPE", "Image content does not match the declared file type."
+                )
+            if image.width * image.height > MAX_IMAGE_PIXELS:
+                raise APIError(422, "IMAGE_TOO_LARGE", "The image exceeds the pixel limit.")
+            with image.convert("RGB") as decoded:
+                text = pytesseract.image_to_string(decoded, lang="eng", timeout=OCR_TIMEOUT_SECONDS).strip()
+    except pytesseract.TesseractNotFoundError:
+        raise APIError(503, "OCR_UNAVAILABLE", "Tesseract OCR is unavailable.") from None
+    except pytesseract.TesseractError:
+        raise APIError(422, "EXTRACTION_FAILED", "Could not read text from the image.") from None
+    except RuntimeError:
+        raise APIError(504, "OCR_TIMEOUT", "Image OCR did not finish in time.") from None
+    except (UnidentifiedImageError, Image.DecompressionBombError, OSError, ValueError):
+        raise APIError(422, "EXTRACTION_FAILED", "The upload is not a readable PNG or JPEG image.") from None
+    if not text:
+        raise APIError(422, "EXTRACTION_FAILED", "The image has no extractable text.")
+    return text, {"file_size_bytes": len(file_content), "extraction_method": "pytesseract"}
 
 
-def validate_image_file(content_type: str, file_size: int, max_size_bytes: int) -> None:
-    """
-    Validate image file before processing.
-    
-    Args:
-        content_type: MIME type of the file
-        file_size: Size of file in bytes
-        max_size_bytes: Maximum allowed file size
-        
-    Raises:
-        OCRError: If validation fails
-    """
-    valid_types = ["image/png", "image/jpeg", "image/jpg"]
-    if content_type not in valid_types:
-        raise OCRError(
-            f"Invalid file type: {content_type}. Expected one of: {', '.join(valid_types)}"
-        )
-    
-    if file_size > max_size_bytes:
-        max_mb = max_size_bytes / (1024 * 1024)
-        actual_mb = file_size / (1024 * 1024)
-        raise OCRError(
-            f"File size ({actual_mb:.2f}MB) exceeds maximum allowed size ({max_mb:.2f}MB)"
-        )
+async def extract_text_from_image(file_content: bytes, content_type: str) -> tuple[str, dict]:
+    return await to_thread.run_sync(
+        _extract, file_content, IMAGE_FORMATS[content_type], limiter=document_workers
+    )

@@ -53,3 +53,7 @@ Thumbs.db
 # Uploads (if storing temporarily)
 uploads/
 temp/
+
+.env.*
+!.env.example
+.ruff_cache/

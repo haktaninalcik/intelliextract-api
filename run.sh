@@ -1,44 +1,13 @@
-#!/bin/bash
+#!/usr/bin/env bash
+set -euo pipefail
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 
-echo "🚀 IntelliExtract API Launcher"
-echo "================================"
-echo ""
-
-# Check if .env exists
-if [ ! -f .env ]; then
-    echo "⚠️  .env file not found!"
-    echo "Creating .env from .env.example..."
-    cp .env.example .env
-    echo "✅ Created .env file"
-    echo "⚠️  Please edit .env and add your OPENAI_API_KEY"
-    echo ""
-    read -p "Press Enter after setting up your .env file..."
+if [[ ! -f .env ]]; then
+    printf '%s\n' 'Copy .env.example to .env and set API_KEYS before starting.' >&2
+    exit 1
 fi
-
-# Check if venv exists
-if [ ! -d venv ]; then
-    echo "📦 Creating virtual environment..."
-    python3 -m venv venv
-    echo "✅ Virtual environment created"
+if [[ ! -x .venv/bin/uvicorn ]]; then
+    printf '%s\n' 'Install requirements.txt into .venv as described in the README.' >&2
+    exit 1
 fi
-
-# Activate venv
-echo "🔧 Activating virtual environment..."
-source venv/bin/activate
-
-# Install dependencies
-echo "📥 Installing dependencies..."
-pip install -q -r requirements.txt
-
-echo ""
-echo "✅ Setup complete!"
-echo ""
-echo "🌐 Starting IntelliExtract API..."
-echo "📚 API Documentation: http://localhost:8000/docs"
-echo "🏥 Health Check: http://localhost:8000/api/v1/health"
-echo ""
-echo "Press Ctrl+C to stop the server"
-echo ""
-
-# Start the server
-uvicorn app.main:app --reload
+exec .venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-access-log "$@"

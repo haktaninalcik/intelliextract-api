@@ -34,13 +34,13 @@ PAYMENT TERMS:
 Net 15 days
 
 PAYMENT METHODS:
-Bank Transfer: Example Bank | Account: 1234567890
-Wire Transfer: SWIFT: EXAMPLEBIC
+Bank transfer details omitted in this sample.
+
 
 NOTES:
 Thank you for your business! Payment is due within 15 days of invoice date.
 Late payments may be subject to a 1.5% monthly interest charge.
 
 For questions regarding this invoice, please contact:
-Email: billing@acmecorp.com
-Phone: +1-555-0123
+Email: billing@example.com
+Phone: +1 202-555-0142
